@@ -632,7 +632,7 @@ function Home({ user, logout }) {
               style={{ padding: 2, borderRadius: 24 }}
             >
               <Avatar email={user.email} profile={portfolio.profile} />
-            </B>{" "}
+            </B>
           </View>
         </View>
       </View>

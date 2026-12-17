@@ -120,7 +120,9 @@ const server = http.createServer(async (req, res) => {
     !/^http:\/\/(localhost|127\.0\.0\.1):(8081|8082|8787)$/.test(origin) &&
     !(
       process.env.NEVA_LAN_IP &&
-      origin === "http://" + process.env.NEVA_LAN_IP + ":8787"
+      [8081, 8082, 8787].some(
+        (port) => origin === "http://" + process.env.NEVA_LAN_IP + ":" + port,
+      )
     )
   )
     return res.writeHead(403).end();
@@ -212,7 +214,9 @@ if (require.main === module) {
     lan.on("upgrade", (req, socket, head) =>
       server.emit("upgrade", req, socket, head),
     );
-    lan.on("error", (err) => console.warn("LAN", err.code));
+    lan.on("error", (error) => {
+      console.error("NEVA LAN:", error.code, "Check NEVA_LAN_IP in .env.mobile.local");
+    });
     lan.listen(8787, process.env.NEVA_LAN_IP);
   }
   server.listen(8787, localWeb ? "127.0.0.1" : undefined, () =>
