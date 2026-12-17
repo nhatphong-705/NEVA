@@ -1,0 +1,42 @@
+{
+  "name": "dacn2_nevaai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "web": "expo start --web",
+    "start": "expo start",
+    "api": "node --env-file-if-exists=.env --env-file-if-exists=.env.risk.local server.js",
+    "live": "node --env-file=.env --env-file-if-exists=.env.risk.local --env-file-if-exists=.env.mobile.local server.js --web",
+    "postinstall": "node prepare-chart.cjs",
+    "test:ui": "node auth-preview.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@scure/bip39": "^1.6.0",
+    "entities": "^4.5.0",
+    "expo": "^54.0.38",
+    "expo-font": "^14.0.12",
+    "lightweight-charts": "^5.4.0",
+    "lucide-react-native": "^1.93.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-native": "^0.81.5",
+    "react-native-safe-area-context": "^5.6.1",
+    "react-native-svg": "^15.12.1",
+    "react-native-web": "^0.21.4",
+    "react-native-webview": "^13.15.0",
+    "ws": "^8.23.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "simple-icons": "^11.15.0"
+  }
+}

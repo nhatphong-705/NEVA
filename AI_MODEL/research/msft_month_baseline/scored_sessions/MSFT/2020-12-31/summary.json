@@ -1,0 +1,11 @@
+{
+  "symbol": "MSFT",
+  "day": "2020-12-31",
+  "minutes": 390,
+  "close_energy": -0.6328467130661011,
+  "close_threshold": 1.3197229,
+  "close_margin": -1.952569613066101,
+  "close_alert": false,
+  "alert_minutes": 1,
+  "first_alert_end_ny": "2020-12-31 09:31:00-05:00"
+}

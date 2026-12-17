@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+.env*
+*.log
+preview*.png
+chart-runtime.js
+
+.risk-deps/
+.risk-cache/
+__pycache__/
+
+.neva.sqlite*
+
+/preview*.svg
+/preview*.html

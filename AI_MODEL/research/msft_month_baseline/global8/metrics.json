@@ -1,0 +1,41 @@
+{
+  "epochs_run": 24,
+  "budget": 24,
+  "chosen_epoch": 23,
+  "training_seconds": 3510.352259399835,
+  "split_counts": {
+    "train": 160,
+    "validation": 40,
+    "calibration": 40,
+    "test": 96
+  },
+  "observed_alert_minutes": 246,
+  "test_minutes": 36000,
+  "observed_sessions_with_any_alert": 27,
+  "max_online_difference": 9.5367431640625e-07,
+  "proxy_metrics": {
+    "test_sessions": 96,
+    "proxy_examples": 192,
+    "accuracy": 0.9947916666666666,
+    "precision": 0.9896907216494846,
+    "recall": 1.0,
+    "f1": 0.9948186528497409,
+    "roc_auc": 0.9998914930555556,
+    "average_precision": 0.9998926116838488,
+    "paired_wins": 96,
+    "tn": 95,
+    "fp": 1,
+    "fn": 0,
+    "tp": 96,
+    "observed_close_alerts": 1
+  },
+  "event": {
+    "day": "2021-03-23",
+    "close_energy": 0.0018249452114105225,
+    "threshold": 1.3197228908538818,
+    "close_margin": -1.317897915840149,
+    "close_alert": false,
+    "alert_minutes": 0,
+    "first_alert_end_ny": ""
+  }
+}
