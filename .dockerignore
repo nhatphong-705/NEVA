@@ -1,0 +1,15 @@
+.git
+.gitignore
+.expo
+dist
+node_modules
+.env*
+.neva.sqlite*
+.risk-cache
+.risk-deps
+__pycache__
+*.pyc
+*.log
+preview*.png
+preview*.svg
+preview*.html
