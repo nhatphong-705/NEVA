@@ -24,11 +24,20 @@ import {
 import { green } from "../../ui/format";
 import { stock, time, dateLabel, clean } from "./newsFormat";
 import Article from "./Article";
-export default function NewsScreen({ news, watch, go, selected, select }) {
+export default function NewsScreen({
+  news,
+  watch,
+  go,
+  selected,
+  select,
+  savedStore,
+}) {
   const { width, height } = useWindowDimensions(),
     compact = width < 920;
   const [term, search] = useState(""),
-    [following, filter] = useState(false);
+    [following, filter] = useState(false),
+    [savedOnly, showSaved] = useState(false),
+    [saveError, setSaveError] = useState("");
   const list = useRef(null),
     offsets = useRef({}),
     scrollY = useRef(0);
@@ -39,7 +48,8 @@ export default function NewsScreen({ news, watch, go, selected, select }) {
     viewport,
     Math.max(32, (viewport * viewport) / Math.max(1, total)),
   );
-  const matches = news.items.filter(
+  const sourceItems = savedOnly ? savedStore.items : news.items;
+  const matches = sourceItems.filter(
     (n) =>
       (!following || n.symbols.some((s) => watch.includes(s))) &&
       clean(
@@ -52,7 +62,8 @@ export default function NewsScreen({ news, watch, go, selected, select }) {
       ).includes(clean(term.trim())),
   );
   const current = selected
-    ? news.items.find((n) => n.id === selected.id) || selected
+    ? sourceItems.find((n) => n.id === selected.id) ||
+      (savedOnly ? null : selected)
     : compact
       ? null
       : matches[0];
@@ -77,9 +88,23 @@ export default function NewsScreen({ news, watch, go, selected, select }) {
       compact={compact}
       go={go}
       select={select}
+      saved={savedStore.items.some((story) => story.id === current.id)}
+      toggleSaved={async (story) => {
+        setSaveError("");
+        const exists = savedStore.items.some((item) => item.id === story.id);
+        try {
+          await savedStore.replace(
+            exists
+              ? savedStore.items.filter((item) => item.id !== story.id)
+              : [story, ...savedStore.items].slice(0, 200),
+          );
+        } catch (error) {
+          setSaveError(error.message);
+        }
+      }}
       canTranslate={news.canTranslate}
       back={() => select(null)}
-      others={news.items.filter(
+      others={sourceItems.filter(
         (n) => n.id !== current.id && n.symbols.includes(current.symbols[0]),
       )}
     />
@@ -102,6 +127,11 @@ export default function NewsScreen({ news, watch, go, selected, select }) {
           {news.items.length
             ? "Đang hiển thị tin đã lưu. Chưa kết nối lại được nguồn tin."
             : "Chưa tải được tin. Hãy thử tải lại."}
+        </T>
+      )}
+      {(saveError || savedStore.error) && (
+        <T c="#ff8f91" s={12}>
+          {saveError || savedStore.error}
         </T>
       )}
       <View
@@ -177,6 +207,17 @@ export default function NewsScreen({ news, watch, go, selected, select }) {
                     </T>
                   </B>
                 ))}
+                <B
+                  on={() => {
+                    showSaved(!savedOnly);
+                    select(null);
+                  }}
+                  active={savedOnly}
+                >
+                  <T s={12} f="bold" c={savedOnly ? green : muted}>
+                    Đã lưu ({savedStore.items.length})
+                  </T>
+                </B>
               </View>
             </View>
             <View
@@ -210,7 +251,9 @@ export default function NewsScreen({ news, watch, go, selected, select }) {
                 {!matches.length && (
                   <View style={{ padding: 18 }}>
                     <T c={muted}>
-                      {news.loading
+                      {savedOnly && !savedStore.items.length
+                        ? "Bạn chưa lưu bài viết nào."
+                        : news.loading
                         ? "Đang tải tin…"
                         : following && !watch.length
                           ? "Thêm mã vào danh sách theo dõi để xem tin tại đây."

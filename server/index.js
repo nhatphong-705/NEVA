@@ -6,6 +6,7 @@ const accounts = require("./accounts/accounts").createAccounts(
 );
 let stream;
 const { get, load, symbols } = require("./market/market-data");
+const { sendPush } = require("./push");
 const { startPerps } = require("./market/perpetual");
 const assets = require("./market/asset-catalog");
 const localWeb = require.main === module && process.argv.includes("--web");
@@ -129,8 +130,27 @@ if (require.main === module) {
       perps.setPositions(accounts.settlePerps(perps.current(), perps.ready())),
     1000,
   );
+  let checkingAlerts = false;
+  const priceAlerts = setInterval(async () => {
+    if (checkingAlerts) return;
+    checkingAlerts = true;
+    try {
+      if (
+        !accounts.hasActivePriceAlerts() ||
+        !process.env.APCA_API_KEY_ID ||
+        !process.env.APCA_API_SECRET_KEY
+      )
+        return;
+      await accounts.evaluatePriceAlerts(await get("quotes"), sendPush);
+    } catch (error) {
+      console.warn("NEVA price alerts:", error.message);
+    } finally {
+      checkingAlerts = false;
+    }
+  }, 30000);
   server.on("close", () => {
     clearInterval(settlement);
+    clearInterval(priceAlerts);
     perps.close();
   });
   stream = require("./market/stream").attachStream(

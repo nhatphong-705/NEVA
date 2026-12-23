@@ -1,8 +1,8 @@
 import { positionMargin } from "../../../shared/trading";
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { ArrowUpRight, Wallet } from "lucide-react-native";
+import { ArrowUpRight, Download, Wallet } from "lucide-react-native";
 import { T, B, row, spread, white, muted, border, tint } from "../../ui";
 import { tone, green } from "../../ui/format";
 import {
@@ -16,6 +16,9 @@ import {
   Pair,
 } from "./TradingUI";
 import { Ledger } from "./Ledger";
+import { PortfolioInsights } from "./PortfolioInsights";
+import { TradeJournal } from "./TradeJournal";
+import { exportPortfolioCsv } from "./exportPortfolio";
 
 function Allocation({ free, margin, balance, positions }) {
   const long = positions.reduce(
@@ -98,8 +101,22 @@ function Allocation({ free, margin, balance, positions }) {
 }
 export function Portfolio(props) {
   const { balance, account, pnl, open, stack } = props;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const realized = account.cash - 100000,
     gain = balance - 100000;
+  async function exportCsv() {
+    if (exporting) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      await exportPortfolioCsv(account, props.positions);
+    } catch (error) {
+      setExportError(error.message || "Không thể xuất tệp CSV.");
+    } finally {
+      setExporting(false);
+    }
+  }
   return (
     <>
       <View style={{ flexDirection: stack ? "column" : "row", gap: 14 }}>
@@ -116,13 +133,30 @@ export function Portfolio(props) {
               <Wallet color={green} size={20} />
               <T c={muted}>Tài sản ròng (USD)</T>
             </View>
-            <B on={() => open()} style={{ backgroundColor: tint }}>
-              <T s={12} c={green}>
-                Giao dịch
-              </T>
-              <ArrowUpRight size={15} color={green} />
-            </B>
+            <View style={{ ...row, gap: 5 }}>
+              <B
+                label="Xuất danh mục CSV"
+                on={exportCsv}
+                style={{ backgroundColor: tint }}
+              >
+                <Download size={15} color={green} />
+                <T s={12} c={green}>
+                  {exporting ? "Đang xuất…" : "CSV"}
+                </T>
+              </B>
+              <B on={() => open()} style={{ backgroundColor: tint }}>
+                <T s={12} c={green}>
+                  Giao dịch
+                </T>
+                <ArrowUpRight size={15} color={green} />
+              </B>
+            </View>
           </View>
+          {exportError ? (
+            <T c="#ff8f91" s={12}>
+              {exportError}
+            </T>
+          ) : null}
           <View style={{ ...row, gap: 12, flexWrap: "wrap" }}>
             <T f="heavy" s={32}>
               {usd(balance)}
@@ -147,6 +181,10 @@ export function Portfolio(props) {
           <Allocation {...props} />
         </View>
       </View>
+      <PortfolioInsights account={account} positions={props.positions} />
+      {props.journal && (
+        <TradeJournal store={props.journal} account={account} />
+      )}
       <View style={{ flexDirection: stack ? "column" : "row", gap: 14 }}>
         <Ledger {...props} portfolio mobile={stack} />
       </View>

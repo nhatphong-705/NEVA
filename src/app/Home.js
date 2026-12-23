@@ -33,6 +33,7 @@ import Navigation, { tabs } from "./Navigation";
 import ChartPanel from "./ChartPanel";
 import { useAccount } from "../features/account/useAccount";
 import { useOrderTicket } from "../features/trading/useOrderTicket";
+import { useLocalCollection } from "../features/useLocalCollection";
 import { portfolioSnapshot } from "../features/trading/portfolioSnapshot";
 import CloseNotice from "../features/trading/CloseNotice";
 const messages = {
@@ -75,6 +76,8 @@ export default function Home({ user, logout }) {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const { portfolio, account, watch, ready, mutate } = useAccount(user);
+  const savedNews = useLocalCollection(user.email, "saved-news");
+  const journal = useLocalCollection(user.email, "trade-journal");
   const equitySearch = modal === "search" && page !== 1 && page !== 3;
   const { directory, directoryError, results } = useEquitySearch(
     equitySearch,
@@ -210,6 +213,7 @@ export default function Home({ user, logout }) {
     w,
     deskWeb,
     account,
+    journal,
     balance,
     pnl,
     margin,
@@ -306,6 +310,7 @@ export default function Home({ user, logout }) {
           {page === 4 ? (
             <NewsScreen
               news={news}
+              savedStore={savedNews}
               watch={watch}
               go={pick}
               selected={article}
@@ -470,6 +475,12 @@ export default function Home({ user, logout }) {
         }}
         review={{ a, perp, order, account, margin, free, ready, submit, fresh }}
         source={{ message: messages[status], reload: () => refresh(tick + 1) }}
+        alerts={{
+          symbol: id,
+          quote: a.p,
+          portfolio,
+          mutate,
+        }}
       />
     </>
   );

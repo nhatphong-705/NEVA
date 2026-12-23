@@ -3,6 +3,10 @@
 .expo
 dist
 node_modules
+tests
+README*
+*.docx
+~$*.docx
 .env*
 .neva.sqlite*
 .risk-cache

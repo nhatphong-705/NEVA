@@ -54,6 +54,7 @@ services:
       - "${EXPO_PORT:-8081}:8081"
     environment:
       EXPO_NO_TELEMETRY: "1"
+      EXPO_PUBLIC_EAS_PROJECT_ID: ${EXPO_PUBLIC_EAS_PROJECT_ID:-}
       CHOKIDAR_USEPOLLING: "true"
       WATCHPACK_POLLING: "true"
     extra_hosts:

@@ -2,8 +2,12 @@ FROM node:22-slim AS web-build
 
 WORKDIR /app
 
-COPY . .
+COPY package.json package-lock.json ./
+COPY scripts/prepare-chart.cjs ./scripts/prepare-chart.cjs
+COPY src/charts ./src/charts
 RUN npm ci
+
+COPY . .
 RUN npm run build:web
 
 
@@ -15,6 +19,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
+COPY AI_MODEL/research/msft_month_baseline/requirements.txt /tmp/risk-requirements.txt
+RUN python3 -m pip install --break-system-packages --no-cache-dir \
+    --index-url https://download.pytorch.org/whl/cpu \
+    --extra-index-url https://pypi.org/simple \
+    torch \
+    && python3 -m pip install --break-system-packages --no-cache-dir \
+    -r /tmp/risk-requirements.txt exchange-calendars databento requests
+
 COPY package.json package-lock.json ./
 COPY app.json index.js ./
 COPY --from=web-build /app/node_modules ./node_modules
@@ -24,10 +36,6 @@ COPY --from=web-build /app/shared ./shared
 COPY --from=web-build /app/server ./server
 COPY --from=web-build /app/AI_MODEL ./AI_MODEL
 COPY --from=web-build /app/scripts ./scripts
-
-RUN python3 -m pip install --break-system-packages --no-cache-dir \
-    -r AI_MODEL/research/msft_month_baseline/requirements.txt \
-    exchange-calendars databento requests
 
 ENV NODE_ENV=production \
     PORT=8787 \

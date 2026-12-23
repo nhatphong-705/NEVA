@@ -25,16 +25,20 @@ export function useAccount(user) {
   const hasPerps = Object.values(account.positions).some(
     (p) => p.size && p.perp,
   );
+  const hasPriceAlerts = portfolio.priceAlerts?.some(
+    (alert) => alert.status === "active",
+  );
   useEffect(() => {
-    if (!hasPerps) return;
+    if (!hasPerps && !hasPriceAlerts) return;
+    const interval = hasPerps ? 4000 : 30000;
     const timer = setInterval(async () => {
       if (writing.current) return;
       try {
         const next = await api("me");
         update((old) => (next.version > old.version ? next : old));
       } catch {}
-    }, 4000);
+    }, interval);
     return () => clearInterval(timer);
-  }, [hasPerps]);
+  }, [hasPerps, hasPriceAlerts]);
   return { portfolio, account, watch, ready, mutate };
 }

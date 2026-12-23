@@ -8,7 +8,21 @@
     },
     "backgroundColor": "#0B1018",
     "plugins": [
-      "expo-font"
-    ]
+      "expo-font",
+      "expo-sharing",
+      "expo-notifications"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cdae92d7-b19d-4631-81bb-e88a947947a3"
+      }
+    },
+    "owner": "ngonhatphong7",
+    "ios": {
+      "bundleIdentifier": "com.ngonhatphong7.neva",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
   }
 }

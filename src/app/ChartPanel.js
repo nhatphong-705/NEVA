@@ -3,6 +3,7 @@ import React from "react";
 import { View, Pressable } from "react-native";
 import {
   Star,
+  Bell,
   ChartCandlestick,
   ChartLine,
   Maximize,
@@ -67,6 +68,11 @@ export default function ChartPanel({
                   color="#ffc457"
                   fill={watch.includes(id) ? "#ffc457" : "none"}
                 />
+              </B>
+            )}
+            {!perp && stocks.some((s) => s.id === id) && (
+              <B label="Cảnh báo giá" on={() => show("alerts")}>
+                <Bell size={17} color={muted} />
               </B>
             )}
           </View>

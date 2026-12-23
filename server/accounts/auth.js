@@ -75,6 +75,8 @@ function createAuth(stmt) {
         JSON.stringify({
           createdAt: now,
           watch: [],
+          priceAlerts: [],
+          pushTokens: [],
           account: { cash: 100000, positions: {}, history: [] },
           version: 0,
         }),

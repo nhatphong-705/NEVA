@@ -1,5 +1,6 @@
 const { stocks } = require("../../shared/instruments");
 const { DatabaseSync } = require("node:sqlite");
+const { randomUUID } = require("node:crypto");
 const { settle } = require("../../shared/trading");
 const { createAuth, hash } = require("./auth");
 const { fail, readBody } = require("./request");
@@ -47,9 +48,13 @@ function createAccounts(file) {
         key === "api/watch" &&
         (state.watch.includes(id) ||
           require("../market/asset-catalog").known(id));
+      const removingAlert =
+        key === "api/price-alerts" && data.action === "remove";
       if (
         key !== "api/profile" &&
         key !== "api/trade" &&
+        key !== "api/push-token" &&
+        !removingAlert &&
         !watchable &&
         !symbols.has(id)
       )
@@ -87,6 +92,50 @@ function createAccounts(file) {
         state.watch = state.watch.includes(id)
           ? state.watch.filter((x) => x !== id)
           : [...state.watch, id];
+      } else if (key === "api/push-token") {
+        if (
+          typeof data.token !== "string" ||
+          !/^(?:Expo|Exponent)PushToken\[[A-Za-z0-9._-]+\]$/.test(data.token)
+        )
+          fail(400, "Mã thiết bị thông báo không hợp lệ.");
+        const tokens = Array.isArray(state.pushTokens) ? state.pushTokens : [];
+        state.pushTokens = data.remove
+          ? tokens.filter((token) => token !== data.token)
+          : [...new Set([...tokens, data.token])].slice(-8);
+      } else if (key === "api/price-alerts") {
+        const alerts = Array.isArray(state.priceAlerts) ? state.priceAlerts : [];
+        if (data.action === "remove") {
+          const next = alerts.filter((alert) => alert.id !== data.alertId);
+          if (next.length === alerts.length) fail(404, "Không tìm thấy cảnh báo.");
+          state.priceAlerts = next;
+        } else if (data.action === "add") {
+          if (!symbols.has(id)) fail(400, "Mã này chưa hỗ trợ cảnh báo giá.");
+          if (!state.pushTokens?.length)
+            fail(409, "Hãy bật thông báo trên thiết bị trước khi tạo cảnh báo.");
+          if (
+            !["above", "below"].includes(data.direction) ||
+            !Number.isFinite(data.target) ||
+            data.target <= 0
+          )
+            fail(400, "Nhập chiều và mức giá cảnh báo hợp lệ.");
+          if (alerts.filter((alert) => alert.status === "active").length >= 20)
+            fail(409, "Mỗi tài khoản có thể tạo tối đa 20 cảnh báo đang bật.");
+          const quote = quotes()?.quotes?.[id];
+          state.priceAlerts = [
+            {
+              id: randomUUID(),
+              symbol: id,
+              direction: data.direction,
+              target: data.target,
+              createdAt: Date.now(),
+              initialPrice: quote?.p > 0 ? quote.p : null,
+              status: "active",
+            },
+            ...alerts,
+          ];
+        } else {
+          fail(400, "Thao tác cảnh báo giá không hợp lệ.");
+        }
       } else if (key === "api/trade") {
         state.account = executeTrade(state.account, data, quotes);
       } else fail(404, "Không hỗ trợ thao tác này.");
@@ -104,6 +153,73 @@ function createAccounts(file) {
     }
   }
   return {
+    hasActivePriceAlerts() {
+      return stmt("SELECT state FROM users").all().some((row) =>
+        JSON.parse(row.state).priceAlerts?.some(
+          (alert) => alert.status === "active",
+        ),
+      );
+    },
+    async evaluatePriceAlerts(quotes, sendPush) {
+      const sends = [];
+      for (const row of stmt("SELECT id,state FROM users").all()) {
+        const state = JSON.parse(row.state),
+          alerts = state.priceAlerts || [];
+        let changed = false;
+        for (const alert of alerts) {
+          const quote = quotes?.[alert.symbol];
+          if (
+            alert.status !== "active" ||
+            !(quote?.p > 0) ||
+            !Number.isFinite(Date.parse(quote.time)) ||
+            Date.now() - Date.parse(quote.time) > 120000 ||
+            Date.parse(quote.time) <= alert.createdAt
+          )
+            continue;
+          const reached =
+            alert.direction === "above"
+              ? quote.p >= alert.target
+              : quote.p <= alert.target;
+          if (!reached) continue;
+          Object.assign(alert, {
+            status: "triggered",
+            triggeredAt: Date.now(),
+            triggeredPrice: quote.p,
+          });
+          changed = true;
+          if (state.pushTokens?.length)
+            sends.push({
+              tokens: state.pushTokens,
+              payload: {
+                title: alert.symbol + " đã chạm mức giá",
+                body:
+                  "Giá " +
+                  alert.symbol +
+                  " hiện là $" +
+                  quote.p +
+                  " (mức cảnh báo $" +
+                  alert.target +
+                  ").",
+                data: { type: "price-alert", symbol: alert.symbol },
+              },
+            });
+        }
+        if (changed) {
+          state.version++;
+          stmt("UPDATE users SET state=? WHERE id=?").run(
+            JSON.stringify(state),
+            row.id,
+          );
+        }
+      }
+      for (const { tokens, payload } of sends) {
+        try {
+          await sendPush(tokens, payload);
+        } catch (error) {
+          console.warn("NEVA push notification failed:", error.message);
+        }
+      }
+    },
     settlePerps(quotes, ready = true) {
       const held = new Set();
       const rows = stmt(
