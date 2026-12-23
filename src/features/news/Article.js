@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   ChartNoAxesCombined,
   Languages,
+  Bookmark,
 } from "lucide-react-native";
 import { B, T, Logo, row, spread, box, border, muted, tint } from "../../ui";
 import { green } from "../../ui/format";
@@ -22,6 +23,8 @@ export default function Article({
   go,
   canTranslate,
   matches,
+  saved,
+  toggleSaved,
 }) {
   const [original, toggle] = useState(false),
     [text, setText] = useState(item.translation),
@@ -81,14 +84,29 @@ export default function Article({
             </T>
           </View>
         </View>
-        {!compact && (
-          <B on={() => go(company)} style={{ backgroundColor: tint }}>
-            <ChartNoAxesCombined color={green} size={16} />
-            <T s={13} c={green}>
-              Xem biểu đồ
+        <View style={{ ...row, gap: 6 }}>
+          <B
+            on={() => toggleSaved(item)}
+            style={{ backgroundColor: saved ? tint : "transparent" }}
+          >
+            <Bookmark
+              color={saved ? green : muted}
+              fill={saved ? green : "none"}
+              size={16}
+            />
+            <T s={13} c={saved ? green : muted}>
+              {saved ? "Đã lưu" : "Lưu tin"}
             </T>
           </B>
-        )}
+          {!compact && (
+            <B on={() => go(company)} style={{ backgroundColor: tint }}>
+              <ChartNoAxesCombined color={green} size={16} />
+              <T s={13} c={green}>
+                Xem biểu đồ
+              </T>
+            </B>
+          )}
+        </View>
       </View>
       <View style={{ gap: 12, maxWidth: 820 }}>
         <T

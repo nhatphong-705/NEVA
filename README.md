@@ -7,6 +7,9 @@ NEVA là ứng dụng theo dõi thị trường và mô phỏng giao dịch, đ�
 - **Tài khoản:** đăng ký, đăng nhập bằng email và cụm từ khôi phục gồm sáu từ; quản lý phiên đăng nhập.
 - **Thị trường:** xem biểu đồ và dữ liệu cổ phiếu, tìm kiếm mã và quản lý danh sách theo dõi.
 - **Giao dịch demo:** đặt lệnh mô phỏng, theo dõi vị thế, danh mục và lãi/lỗ; không gửi lệnh tới sàn.
+- **Danh mục:** xem phân tích, biểu đồ lãi/lỗ vị thế mở và lãi/lỗ đã chốt theo ngày, mức tập trung, ghi nhật ký trên thiết bị và xuất lịch sử/vị thế ra CSV.
+- **Tin đã lưu:** đánh dấu bài viết và đọc lại trên cùng thiết bị.
+- **Cảnh báo giá:** nhận push một lần khi cổ phiếu chạm mức giá đã đặt (cần cấu hình Alpaca và EAS; xem hướng dẫn bên dưới).
 - **Phân tích rủi ro:** chạy phân tích theo phiên cho một số mã cổ phiếu, xem báo cáo và nhận báo cáo email nếu đã cấu hình.
 - **Tin tức:** đọc tin thị trường; dịch nội dung cần khóa Groq.
 - **Web và mobile:** giao diện Expo/React Native hỗ trợ trình duyệt và Expo Go.
@@ -43,7 +46,7 @@ NEVA là ứng dụng theo dõi thị trường và mô phỏng giao dịch, đ�
    ```sh
    npm start
    ```
-   ![QR mở NEVA bằng Expo Go]("![expo-qr](qr-expo.png)")
+   ![QR mở NEVA bằng Expo Go]![expo-qr](./qr-expo.png)
 
    Expo CLI sẽ hiển thị QR động trong terminal. Mở Expo Go trên Android hoặc iOS rồi quét cùng mã QR này; không cần mã riêng cho từng hệ điều hành. QR chỉ dùng khi Metro đang chạy và điện thoại truy cập được địa chỉ LAN của máy tính. Cho phép kết nối qua firewall nếu được hỏi. Script `npm start` cũng khởi động API tại cổng `8787`.
 
@@ -111,8 +114,23 @@ Các biến dưới đây là tùy chọn trừ khi cần tính năng tương �
 | `NEVA_PYTHON` | Lệnh chạy Python; mặc định `python` trên máy local. |
 | `EXPO_PUBLIC_MARKET_URL` | Ghi đè URL API thị trường trong ứng dụng Expo. |
 | `EXPO_PUBLIC_RISK_URL` | Ghi đè URL API phân tích rủi ro trong ứng dụng Expo. |
+| `EXPO_PUBLIC_EAS_PROJECT_ID` | EAS project ID để đăng ký thiết bị nhận push; Docker Compose chuyển biến này tới Expo Metro. |
 
 `npm start` đọc `.env.mobile.local`; API cũng đọc `.env` và `.env.risk.local`. Docker Compose đọc `.env` ở thư mục gốc và chuyển các biến được khai báo trong `docker-compose.yml` vào container. Không commit file `.env` hoặc khóa API vào Git.
+
+### Cấu hình push cảnh báo giá
+
+1. Tạo/đăng nhập dự án EAS (`npx eas login`, `npx eas init`) và dùng project ID do EAS cấp. Có thể đặt ID trong `.env.mobile.local` khi chạy Expo trên máy host hoặc `.env` khi dùng Compose:
+
+   ```env
+   EXPO_PUBLIC_EAS_PROJECT_ID=<EAS-project-ID>
+   ```
+
+2. Tạo development build cho thiết bị (`npx eas build --profile development --platform android` hoặc `ios`) và cài build đó. Expo Go không phải môi trường xác thực push từ xa đáng tin cậy, đặc biệt trên Android.
+3. Cấp quyền thông báo trong ứng dụng, mở biểu tượng chuông ở biểu đồ cổ phiếu và tạo cảnh báo. Máy chủ cần `APCA_API_KEY_ID` và `APCA_API_SECRET_KEY`; mức giá được kiểm tra khoảng 30 giây/lần khi API đang chạy.
+4. Với iOS, cấu hình thông tin push/APNs cho EAS project. Push thật không thể xác nhận nếu chưa có project, build và thông tin xác thực thiết bị tương ứng.
+
+Nhật ký giao dịch và tin đã lưu chỉ nằm trong AsyncStorage của thiết bị, không đồng bộ giữa thiết bị và không tạo bảng database mới. Token push và cảnh báo giá được lưu trong JSON trạng thái tài khoản hiện có. CSV được tải xuống trên web hoặc mở bảng chia sẻ tệp trên iOS/Android.
 
 Không có khóa Alpaca thì API vẫn khởi động, nhưng dữ liệu cổ phiếu/stream sẽ không khả dụng. Nếu chưa cấu hình Groq hoặc SMTP, ứng dụng vẫn chạy; các tính năng tương ứng sẽ không thực hiện dịch, tạo phần giải thích AI hoặc gửi email.
 

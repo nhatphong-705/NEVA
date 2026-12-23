@@ -107,3 +107,84 @@ test("registration, isolation, quotes, version and session revocation", async (t
   await req("logout", {}, first);
   assert.ok(!store.current(first));
 });
+
+test("price alerts trigger once from a fresh quote and persist without schema changes", async (t) => {
+  const store = createAccounts(":memory:");
+  t.after(() => store.close());
+  const feed = { quotes: { MSFT: { p: 110, time: new Date().toISOString() } } };
+  async function req(route, data, token = "") {
+    const request = Object.assign(Readable.from([JSON.stringify(data)]), {
+      headers: {
+        authorization: "Bearer " + token,
+        "content-type": "application/json",
+      },
+      socket: { remoteAddress: "alerts-test" },
+      method: "POST",
+    });
+    const res = {
+      statusCode: 200,
+      end(value) {
+        this.body = JSON.parse(value);
+      },
+    };
+    await store.handle(request, res, "api/" + route, null, () => feed);
+    return res;
+  }
+
+  const { phrase } = (await req("register", { email: "alerts@example.org" }))
+    .body;
+  const { token } = (
+    await req("login", { email: "alerts@example.org", phrase })
+  ).body;
+  const registered = await req(
+    "push-token",
+    { token: "ExponentPushToken[test-device]", version: 0 },
+    token,
+  );
+  assert.equal(registered.statusCode, 200);
+  assert.equal(
+    (
+      await req(
+        "push-token",
+        { token: "not-a-push-token", version: 1 },
+        token,
+      )
+    ).statusCode,
+    400,
+  );
+  const added = await req(
+    "price-alerts",
+    { action: "add", id: "MSFT", direction: "above", target: 109, version: 1 },
+    token,
+  );
+  assert.equal(added.statusCode, 200);
+  assert.equal(added.body.priceAlerts[0].status, "active");
+
+  const sent = [];
+  await store.evaluatePriceAlerts(
+    { MSFT: { p: 110, time: new Date(Date.now() - 180000).toISOString() } },
+    async (...args) => sent.push(args),
+  );
+  assert.equal(sent.length, 0);
+  assert.equal(
+    JSON.parse(store.current(token).state).priceAlerts[0].status,
+    "active",
+  );
+
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const quote = { MSFT: { p: 110, time: new Date().toISOString() } };
+  await store.evaluatePriceAlerts(quote, async (...args) => sent.push(args));
+  await store.evaluatePriceAlerts(quote, async (...args) => sent.push(args));
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0][0], ["ExponentPushToken[test-device]"]);
+  const state = JSON.parse(store.current(token).state);
+  assert.equal(state.priceAlerts[0].status, "triggered");
+  assert.equal(state.version, 3);
+  const removed = await req(
+    "price-alerts",
+    { action: "remove", alertId: state.priceAlerts[0].id, version: 3 },
+    token,
+  );
+  assert.equal(removed.statusCode, 200);
+  assert.deepEqual(removed.body.priceAlerts, []);
+});

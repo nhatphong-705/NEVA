@@ -3,6 +3,7 @@ import { View, Modal, Pressable, ScrollView, TextInput } from "react-native";
 import { X } from "lucide-react-native";
 import { T, B, Action, white, muted, box, spread, input } from "../ui";
 import OrderReview from "../features/trading/OrderReview";
+import PriceAlerts from "../features/trading/PriceAlerts";
 export default function AppDialog({
   modal,
   show,
@@ -10,6 +11,7 @@ export default function AppDialog({
   lookup,
   review,
   source,
+  alerts,
 }) {
   const {
     query,
@@ -50,7 +52,8 @@ export default function AppDialog({
             ...box,
             width: "100%",
             maxWidth: 480,
-            maxHeight: modal === "order" ? "96%" : "82%",
+            maxHeight:
+              modal === "order" || modal === "alerts" ? "94%" : "82%",
             padding: 18,
             gap: 16,
           }}
@@ -64,6 +67,7 @@ export default function AppDialog({
 
                   order: "Xác nhận lệnh thử",
                   storage: "Lỗi lưu dữ liệu",
+                  alerts: "Cảnh báo giá",
                 }[modal]
               }
             </T>
@@ -123,6 +127,14 @@ export default function AppDialog({
                 edit={() => show("")}
               />
             )}
+          {modal === "alerts" && (
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <PriceAlerts {...alerts} />
+            </ScrollView>
+          )}
           {modal === "storage" && (
             <T>
               Không lưu được thay đổi. Vui lòng kiểm tra kết nối và thử lại.

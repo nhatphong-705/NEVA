@@ -8,6 +8,30 @@ function leverageOf(p) {
 function validLeverage(n) {
   return Number.isFinite(n) && n >= 1 && n <= Number.MAX_SAFE_INTEGER;
 }
+function dailyRealizedPnl(history) {
+  const days = new Map();
+  for (const trade of history) {
+    if (
+      trade.kind === "Funding" ||
+      !Number.isFinite(trade.realized) ||
+      !trade.realized ||
+      trade.time == null
+    )
+      continue;
+    const date = new Date(trade.time);
+    if (!Number.isFinite(date.getTime())) continue;
+    const key = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+    days.set(key, (days.get(key) || 0) + trade.realized);
+  }
+  return [...days]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-7)
+    .map(([date, realized]) => ({ date, realized }));
+}
 function orderMargin(old, side, qty, price, leverage) {
   const held = Math.abs(old?.size || 0);
   const closed = old?.size * side < 0 ? Math.min(held, qty) : 0;
@@ -176,4 +200,5 @@ module.exports = {
   leverageOf,
   orderMargin,
   validLeverage,
+  dailyRealizedPnl,
 };
