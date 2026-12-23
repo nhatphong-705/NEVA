@@ -1,0 +1,69 @@
+services:
+  neva:
+    build:
+      context: .
+    ports:
+      - "${NEVA_PORT:-8787}:8787"
+    environment:
+      PORT: 8787
+      NEVA_BIND_HOST: 0.0.0.0
+      NEVA_DATABASE: /app/data/.neva.sqlite
+      NEVA_PYTHON: /usr/bin/python3
+      NEVA_PUBLIC_ORIGIN: ${NEVA_PUBLIC_ORIGIN:-http://localhost:8787}
+      APCA_API_KEY_ID: ${APCA_API_KEY_ID:-}
+      APCA_API_SECRET_KEY: ${APCA_API_SECRET_KEY:-}
+      DATABENTO_API_KEY: ${DATABENTO_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - neva-data:/app/data
+      - neva-risk-cache:/app/.risk-cache
+      - neva-risk-deps:/app/.risk-deps
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/api/me').then(r => process.exit(r.status === 401 ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  expo:
+    build:
+      context: .
+      target: runtime
+    command:
+      [
+        "node",
+        "node_modules/expo/bin/cli",
+        "start",
+        "--lan",
+        "--port",
+        "8081"
+      ]
+    ports:
+      - "${EXPO_PORT:-8081}:8081"
+    environment:
+      EXPO_NO_TELEMETRY: "1"
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      neva:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  neva-data:
+  neva-risk-cache:
+  neva-risk-deps:
