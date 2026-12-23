@@ -5,12 +5,15 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
-    "web": "node --env-file-if-exists=.env.mobile.local start-neva.cjs --web",
-    "start": "node --env-file-if-exists=.env.mobile.local start-neva.cjs",
-    "api": "node --env-file-if-exists=.env --env-file-if-exists=.env.risk.local server.js",
-    "live": "node --env-file=.env --env-file-if-exists=.env.risk.local --env-file-if-exists=.env.mobile.local server.js --web",
-    "postinstall": "node prepare-chart.cjs",
-    "test:ui": "node auth-preview.cjs"
+    "test:risk": "python -B -m unittest discover -s AI_MODEL",
+    "test:chart": "node tests/ui/check-mobile-chart.cjs",
+    "build:web": "expo export --platform web",
+    "web": "node --env-file-if-exists=.env.mobile.local scripts/start-neva.cjs --web",
+    "start": "node --env-file-if-exists=.env.mobile.local scripts/start-neva.cjs",
+    "api": "node --env-file-if-exists=.env --env-file-if-exists=.env.risk.local server/index.js",
+    "live": "node --env-file=.env --env-file-if-exists=.env.risk.local --env-file-if-exists=.env.mobile.local server/index.js --web",
+    "postinstall": "node scripts/prepare-chart.cjs",
+    "test:ui": "node tests/ui/auth-preview.cjs"
   },
   "keywords": [],
   "author": "",
